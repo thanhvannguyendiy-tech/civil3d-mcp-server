@@ -1,36 +1,45 @@
 # Civil 3D MCP Server
 
+[![Release](https://img.shields.io/badge/Release-v1.1.0-0ea5e9)](https://github.com/thanhvannguyendiy-tech/civil3d-mcp-server/releases/tag/v1.1.0)
+[![MCP Tools](https://img.shields.io/badge/MCP%20Tools-36%20native-14b8a6)](#capabilities-36-mcp-tools--2-resources)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Node.js](https://img.shields.io/badge/Node.js-20%2B-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 [![.NET Framework](https://img.shields.io/badge/.NET%20Framework-4.8%20x64-512BD4)](https://dotnet.microsoft.com/)
-[![MCP](https://img.shields.io/badge/Protocol-MCP-black)](https://modelcontextprotocol.io/)
+[![Protocol](https://img.shields.io/badge/Protocol-MCP-black)](https://modelcontextprotocol.io/)
 
 An open-source **Model Context Protocol (MCP)** server and in-process **.NET Framework 4.8 Bridge** that connects **Claude Code**, **Claude Desktop**, **Cursor**, and any MCP-compatible AI client directly to **Autodesk Civil 3D** on Windows.
 
 It exposes **36 native Civil 3D & AutoCAD tools** and **2 live resources** — covering COGO points, point groups, TIN & volume surfaces, alignments, horizontal curves, station/offset conversion, EG/FG profiles, corridors, pipe networks, feature lines, AutoLISP execution, and viewport screenshot capture.
 
-> *Tiếng Việt:* Máy chủ MCP mã nguồn mở kết nối trực tiếp các AI agent (Claude Code, Claude Desktop, Cursor...) với **Autodesk Civil 3D** qua cầu nối .NET Framework 4.8 cục bộ (`127.0.0.1`), cung cấp **36 công cụ chuyên ngành hạ tầng** (điểm COGO, bề mặt TIN/đào đắp, tuyến, trắc dọc, corridor, mạng ống, AutoLISP) kèm tiện ích `autolisp/PickToaDo.lsp`.
+> *Tiếng Việt:* Máy chủ MCP mã nguồn mở kết nối trực tiếp AI agent (Claude Code, Claude Desktop, Cursor...) với **Autodesk Civil 3D** qua cầu nối .NET Framework 4.8 cục bộ (`127.0.0.1`), cung cấp **36 công cụ chuyên ngành hạ tầng** (điểm COGO, bề mặt TIN/đào đắp, tuyến, trắc dọc, corridor, mạng ống, AutoLISP) kèm tiện ích `autolisp/PickToaDo.lsp`.
+
+---
+
+## Why Civil 3D MCP?
+
+Software developers already have rich MCP servers for databases, browsers, and cloud APIs — yet civil infrastructure, road, grading, and surveying engineers remain largely disconnected from AI-assisted workflows because **Autodesk Civil 3D's .NET API (`AeccDbMgd.dll`) runs exclusively in-process on the Windows UI thread inside `acad.exe`**.
+
+`civil3d-mcp-server` bridges that gap cleanly:
+- **Local-first & private:** Strictly bound to `127.0.0.1` loopback — zero external relays, telemetry, or SaaS dependencies.
+- **Thread-safe inside `acad.exe`:** Marshals every MCP tool request onto the AutoCAD UI thread inside a `DocumentLock` and database `Transaction`.
+- **Inspectable by vision:** `c3d_export_view_image` lets AI assistants capture the active Civil 3D viewport as PNG and verify geometry visually.
+- **Graceful offline behavior:** Reports structured connection status even when Civil 3D is closed, and includes `c3d_launch` / `c3d_attach_bridge` lifecycle helpers.
 
 ---
 
 ## Architecture
 
-```text
-Claude Code / Claude Desktop / Cursor / MCP Client
-   │  Stdio JSON-RPC 2.0 (UTF-8)
-   ▼
-mcp-server/server.js  (Node.js + @modelcontextprotocol/sdk)
-   │  Localhost Loopback TCP 127.0.0.1:18765 (Newline-delimited JSON)
-   ▼
-Civil3DMcpBridge.dll  (.NET Framework 4.8 x64, autoloaded inside acad.exe)
-   │  UI Thread Dispatcher + DocumentLock + Transaction
-   ▼
-AutoCAD / Civil 3D .NET API  (accoremgd / acdbmgd / acmgd / AeccDbMgd)
-```
+![Civil 3D MCP Server Architecture](docs/architecture.svg)
 
-- **Zero external relays or cloud proxies:** All CAD traffic stays strictly on `127.0.0.1`.
-- **Thread-safe in-process execution:** Requests are marshaled onto the AutoCAD UI thread inside a `DocumentLock` and database `Transaction`.
-- **Graceful offline mode:** Tools like `c3d_status` report structured connection status even when Civil 3D is closed, and `c3d_launch` / `c3d_attach_bridge` help bring the bridge online.
+---
+
+## Live Demo Verification
+
+The viewport image below was captured directly from **Autodesk Civil 3D 2022 Metric** via `c3d_export_view_image` after running the automated live end-to-end suite (`npm run test:e2e`), which created a 5×5 synthetic COGO survey grid (25 points), Point Group `PG_TN`, TIN Surface `EG_TuNhien`, Alignment `Tuyen_Test` with a horizontal curve (`R = 20 m`), and EG/FG profiles entirely through MCP tool calls:
+
+![Live Civil 3D 2022 MCP Viewport Capture](docs/civil3d-live-demo.png)
+
+*(Synthetic test coordinates only — matches [`examples/sample_survey_penzd.csv`](examples/sample_survey_penzd.csv).)*
 
 ---
 
@@ -138,19 +147,19 @@ claude mcp add civil3d -- node /path/to/civil3d-mcp-server/mcp-server/server.js
 ```
 
 #### Claude Desktop (`%APPDATA%\Claude\claude_desktop_config.json`)
-```json
-{
-  "mcpServers": {
-    "civil3d": {
-      "command": "node",
-      "args": ["C:\\path\\to\\civil3d-mcp-server\\mcp-server\\server.js"]
-    }
-  }
-}
-```
+Copy [`examples/claude_desktop_config.json`](examples/claude_desktop_config.json) and replace the path to `server.js`.
 
 #### Cursor / Generic MCP Clients
-Point a stdio MCP server entry to `node` with `mcp-server/server.js`.
+Copy [`examples/cursor_mcp.json`](examples/cursor_mcp.json) and replace the path to `server.js`.
+
+---
+
+## Workflow Examples & Sample Data
+
+- **[`docs/EXAMPLES.md`](docs/EXAMPLES.md)** — 4 ready-to-run prompt workflows with exact MCP tool chains (CSV → TIN surface, alignment → EG/FG profiles, cut/fill earthwork volumes, AutoLISP + viewport capture).
+- **[`examples/sample_survey_penzd.csv`](examples/sample_survey_penzd.csv)** — 25 synthetic `PENZD` survey points for immediate testing.
+- **[`examples/claude_desktop_config.json`](examples/claude_desktop_config.json)** — Claude Desktop MCP config template.
+- **[`examples/cursor_mcp.json`](examples/cursor_mcp.json)** — Cursor / generic MCP config template.
 
 ---
 
@@ -177,6 +186,15 @@ Included AutoLISP helper (`autolisp/PickToaDo.lsp`):
 
 ---
 
+## Roadmap
+
+- **v1.2** — Corridor baseline/region and assembly creation tools.
+- **v1.3** — Sample line groups & cross-section export utilities.
+- **v1.4** — Expanded Civil 3D 2023–2026 automated compatibility verification.
+- **v1.5** — Additional open-source surveying & earthwork AutoLISP helpers.
+
+---
+
 ## Security Model
 
 - The .NET bridge binds strictly to `IPAddress.Loopback` (`127.0.0.1`) and never exposes a network listener to external interfaces.
@@ -187,7 +205,7 @@ Included AutoLISP helper (`autolisp/PickToaDo.lsp`):
 
 ## Testing
 
-### Offline MCP Protocol Suite (runs in CI on Linux & Windows, no Civil 3D required)
+### Offline MCP Protocol Suite (runs without Civil 3D, 8/8 checks)
 ```bash
 cd mcp-server
 npm install
@@ -199,6 +217,12 @@ npm test
 cd mcp-server
 npm run test:e2e
 ```
+
+---
+
+## Contributing & Community
+
+Contributions are warmly welcomed! See [`CONTRIBUTING.md`](CONTRIBUTING.md), [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md), and the issue/PR templates in `.github/`.
 
 ---
 

@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 360" width="960" height="360" role="img" aria-labelledby="title desc">
+  <title id="title">Civil 3D MCP Server Architecture</title>
+  <desc id="desc">Four-layer local-first architecture connecting MCP clients to Autodesk Civil 3D via a Node.js MCP server and an in-process .NET Framework 4.8 loopback TCP bridge.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+    <linearGradient id="card1" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#312e81"/>
+      <stop offset="100%" stop-color="#1e1b4b"/>
+    </linearGradient>
+    <linearGradient id="card2" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0f766e"/>
+      <stop offset="100%" stop-color="#115e59"/>
+    </linearGradient>
+    <linearGradient id="card3" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1d4ed8"/>
+      <stop offset="100%" stop-color="#1e3a8a"/>
+    </linearGradient>
+    <linearGradient id="card4" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#334155"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+    <marker id="arrowRight" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="arrowTeal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2dd4bf"/>
+    </marker>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#020617" flood-opacity="0.45"/>
+    </filter>
+  </defs>
+
+  <!-- Background -->
+  <rect width="960" height="360" rx="16" fill="url(#bg)"/>
+  <rect x="1" y="1" width="958" height="358" rx="15" fill="none" stroke="#334155" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="480" y="38" text-anchor="middle" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="18" font-weight="700" fill="#f8fafc" letter-spacing="0.3">
+    Civil 3D MCP Server — Local-First Architecture
+  </text>
+  <text x="480" y="59" text-anchor="middle" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" fill="#94a3b8">
+    Zero cloud relays · Strictly bound to 127.0.0.1 loopback · Thread-safe in-process Autodesk Civil 3D .NET API
+  </text>
+
+  <!-- Local Boundary Frame -->
+  <rect x="24" y="78" width="912" height="232" rx="12" fill="none" stroke="#475569" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <text x="40" y="96" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600" fill="#64748b" letter-spacing="0.8">
+    LOCAL WINDOWS WORKSTATION BOUNDARY
+  </text>
+
+  <!-- Layer 1: AI MCP Clients -->
+  <g filter="url(#shadow)">
+    <rect x="42" y="114" width="184" height="172" rx="10" fill="url(#card1)" stroke="#6366f1" stroke-width="1.5"/>
+    <text x="134" y="138" text-anchor="middle" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600" fill="#a5b4fc" letter-spacing="0.6">LAYER 1 · AI CLIENTS</text>
+    <text x="134" y="160" text-anchor="middle" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#f8fafc">MCP Hosts</text>
+    <line x1="62" y1="172" x2="206" y2="172" stroke="#4f46e5" stroke-width="1"/>
+    <text x="134" y="196" text-anchor="middle" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" fill="#e2e8f0">Claude Code</text>
+    <text x="134" y="218" text-anchor="middle" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" fill="#e2e8f0">Claude Desktop</text>
+    <text x="134" y="240" text-anchor="middle" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" fill="#e2e8f0">Cursor IDE</text>
+    <text x="134" y="262" text-anchor="middle" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" fill="#94a3b8">Any stdio MCP Client</text>
+  </g>
+
+  <!-- Arrow 1 -> 2 -->
+  <line x1="229" y1="200" x2="269" y2="200" stroke="#2dd4bf" stroke-width="2" marker-start="url(#arrowTeal)" marker-end="url(#arrowTeal)"/>
+  <text x="249" y="180" text-anchor="middle" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#5eead4">Stdio</text>
+  <text x="249" y="220" text-anchor="middle" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="9" fill="#94a3b8">JSON-RPC</text>
+  <text x="249" y="231" text-anchor="middle" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="9" fill="#94a3b8">2.0 UTF-8</text>
+
+  <!-- Layer 2: Node.js MCP Server -->
+  <g filter="url(#shadow)">
+    <rect x="273" y="114" width="188" height="172" rx="10" fill="url(#card2)" stroke="#14b8a6" stroke-width="1.5"/>
+    <text x="367" y="138" text-anchor="middle" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600" fill="#99f6e4" letter-spacing="0.6">LAYER 2 · MCP SERVER</text>
+    <text x="367" y="160" text-anchor="middle" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#f8fafc">mcp-server/server.js</text>
+    <line x1="293" y1="172" x2="441" y2="172" stroke="#0d9488" stroke-width="1"/>
+    <text x="367" y="196" text-anchor="middle" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" fill="#e2e8f0">Node.js 20+ (ESM)</text>
+    <text x="367" y="216" text-anchor="middle" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" fill="#ccfbf1">@modelcontextprotocol/sdk</text>
+    <text x="367" y="236" text-anchor="middle" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" fill="#ccfbf1">zod Schema Validation</text>
+    <rect x="295" y="248" width="144" height="24" rx="12" fill="#042f2e" stroke="#2dd4bf" stroke-width="0.9"/>
+    <text x="367" y="264" text-anchor="middle" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#5eead4">36 Tools · 2 Resources</text>
+  </g>
+
+  <!-- Arrow 2 -> 3 -->
+  <line x1="464" y1="200" x2="504" y2="200" stroke="#38bdf8" stroke-width="2" marker-start="url(#arrowRight)" marker-end="url(#arrowRight)"/>
+  <text x="484" y="170" text-anchor="middle" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="9.2" font-weight="600" fill="#7dd3fc">TCP</text>
+  <text x="484" y="182" text-anchor="middle" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="8.7" fill="#cbd5e1">127.0.0.1</text>
+  <text x="484" y="219" text-anchor="middle" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="8.8" fill="#cbd5e1">:18765</text>
+  <text x="484" y="231" text-anchor="middle" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="8.5" fill="#94a3b8">NDJSON</text>
+
+  <!-- Layer 3: .NET Bridge DLL -->
+  <g filter="url(#shadow)">
+    <rect x="508" y="114" width="194" height="172" rx="10" fill="url(#card3)" stroke="#3b82f6" stroke-width="1.5"/>
+    <text x="605" y="138" text-anchor="middle" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600" fill="#bfdbfe" letter-spacing="0.6">LAYER 3 · .NET BRIDGE</text>
+    <text x="605" y="160" text-anchor="middle" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#f8fafc">Civil3DMcpBridge.dll</text>
+    <line x1="528" y1="172" x2="682" y2="172" stroke="#2563eb" stroke-width="1"/>
+    <text x="605" y="196" text-anchor="middle" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" fill="#e2e8f0">.NET Framework 4.8 x64</text>
+    <text x="605" y="216" text-anchor="middle" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" fill="#dbeafe">Autoloader Bundle</text>
+    <text x="605" y="236" text-anchor="middle" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#bfdbfe">UI Thread Dispatcher</text>
+    <rect x="526" y="248" width="158" height="24" rx="12" fill="#172554" stroke="#60a5fa" stroke-width="0.9"/>
+    <text x="605" y="264" text-anchor="middle" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#93c5fd">DocumentLock + Tx</text>
+  </g>
+
+  <!-- Arrow 3 -> 4 -->
+  <line x1="705" y1="200" x2="739" y2="200" stroke="#38bdf8" stroke-width="2" marker-start="url(#arrowRight)" marker-end="url(#arrowRight)"/>
+  <text x="722" y="179" text-anchor="middle" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="8.6" font-weight="600" fill="#7dd3fc">In-Proc</text>
+  <text x="722" y="220" text-anchor="middle" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="8.6" fill="#94a3b8">Managed</text>
+  <text x="722" y="231" text-anchor="middle" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="8.6" fill="#94a3b8">API</text>
+
+  <!-- Layer 4: Autodesk Civil 3D / AutoCAD -->
+  <g filter="url(#shadow)">
+    <rect x="743" y="114" width="175" height="172" rx="10" fill="url(#card4)" stroke="#64748b" stroke-width="1.5"/>
+    <text x="830.5" y="138" text-anchor="middle" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600" fill="#cbd5e1" letter-spacing="0.6">LAYER 4 · HOST CAD</text>
+    <text x="830.5" y="159" text-anchor="middle" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#f8fafc">Civil 3D / AutoCAD</text>
+    <line x1="761" y1="172" x2="900" y2="172" stroke="#475569" stroke-width="1"/>
+    <text x="830.5" y="195" text-anchor="middle" font-family="Consolas, monospace" font-size="11" fill="#e2e8f0">accoremgd.dll</text>
+    <text x="830.5" y="214" text-anchor="middle" font-family="Consolas, monospace" font-size="11" fill="#e2e8f0">acdbmgd / acmgd</text>
+    <text x="830.5" y="233" text-anchor="middle" font-family="Consolas, monospace" font-size="11" fill="#7dd3fc">AeccDbMgd.dll</text>
+    <rect x="763" y="248" width="135" height="24" rx="12" fill="#0f172a" stroke="#94a3b8" stroke-width="0.9"/>
+    <text x="830.5" y="264" text-anchor="middle" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600" fill="#cbd5e1">+ AutoLISP / PNG</text>
+  </g>
+
+  <!-- Footer Capabilities Bar -->
+  <text x="480" y="336" text-anchor="middle" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#94a3b8">
+    COGO Points · TIN &amp; Volume Surfaces · Alignments · Profiles · Corridors · Pipe Networks · Feature Lines · AutoLISP · Viewport Capture
+  </text>
+</svg>

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import net from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -7,6 +8,7 @@ import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const SERVER_PATH = path.resolve(__dirname, "server.js");
+const EXAMPLES_DIR = path.resolve(__dirname, "..", "examples");
 
 const EXPECTED_CORE_TOOLS = [
   "c3d_status",
@@ -46,6 +48,16 @@ function createMockBridgeServer() {
       expression: params.expression,
       result: "(2022 \"0\")",
       completed: true,
+    }),
+    create_cogo_points: (params) => ({
+      createdCount: Array.isArray(params.points) ? params.points.length : 0,
+      source: params.csvPath || "json",
+    }),
+    create_alignment: (params) => ({
+      name: params.name,
+      startingStation: params.startingStation ?? 0,
+      piCount: Array.isArray(params.points) ? params.points.length : 0,
+      warnings: [],
     }),
     get_drawing_summary: () => ({
       drawing: "Mock_Site.dwg",
@@ -186,6 +198,69 @@ async function runTests() {
     assert.ok(requests.length >= 5, `Expected at least 5 TCP bridge requests, saw ${requests.length}`);
     console.log(`[PASS] Test 5: Verified JSON round-trips, resource read, and error propagation (${requests.length} bridge calls)`);
 
+    // Test 7: Validate schema completeness across all 36 tools & round-trip COGO/Alignment calls
+    for (const tool of toolsRes.tools) {
+      assert.ok(
+        typeof tool.description === "string" && tool.description.trim().length > 10,
+        `Tool ${tool.name} must have a meaningful description`
+      );
+      assert.ok(
+        tool.inputSchema && tool.inputSchema.type === "object",
+        `Tool ${tool.name} must expose a valid object inputSchema`
+      );
+    }
+    const cogoRes = await client.callTool({
+      name: "c3d_create_cogo_points",
+      arguments: {
+        points: [
+          { x: 10, y: 10, z: 10.5, rawDescription: "TN" },
+          { x: 35, y: 10, z: 11.923, rawDescription: "TN" },
+        ],
+      },
+    });
+    assert.ok(!cogoRes.isError, "c3d_create_cogo_points should succeed");
+    assert.equal(parseJsonToolText(cogoRes).createdCount, 2);
+
+    const alignRes = await client.callTool({
+      name: "c3d_create_alignment",
+      arguments: {
+        name: "Road_Centerline",
+        startingStation: 0,
+        points: [
+          { x: 15, y: 20 },
+          { x: 60, y: 20, radius: 20 },
+          { x: 100, y: 80 },
+        ],
+      },
+    });
+    assert.ok(!alignRes.isError, "c3d_create_alignment should succeed");
+    const alignData = parseJsonToolText(alignRes);
+    assert.equal(alignData.name, "Road_Centerline");
+    assert.equal(alignData.piCount, 3);
+    console.log("[PASS] Test 7: Validated all 36 tool schemas & COGO/Alignment round-trips");
+
+    // Test 8: Validate bundled sample survey CSV and MCP client config examples
+    const csvLines = fs
+      .readFileSync(path.join(EXAMPLES_DIR, "sample_survey_penzd.csv"), "utf8")
+      .trim()
+      .split(/\r?\n/);
+    assert.equal(csvLines.length, 25, `Expected 25 PENZD rows, got ${csvLines.length}`);
+    for (const [idx, line] of csvLines.entries()) {
+      const cols = line.split(",");
+      assert.equal(cols.length, 5, `Row ${idx + 1} must have 5 PENZD columns`);
+      assert.ok(Number.isFinite(Number(cols[0])), `Row ${idx + 1} point number must be numeric`);
+      assert.ok(Number.isFinite(Number(cols[1])), `Row ${idx + 1} easting must be numeric`);
+      assert.ok(Number.isFinite(Number(cols[2])), `Row ${idx + 1} northing must be numeric`);
+      assert.ok(Number.isFinite(Number(cols[3])), `Row ${idx + 1} elevation must be numeric`);
+      assert.ok(cols[4].trim().length > 0, `Row ${idx + 1} description must be non-empty`);
+    }
+    for (const cfgFile of ["claude_desktop_config.json", "cursor_mcp.json"]) {
+      const cfg = JSON.parse(fs.readFileSync(path.join(EXAMPLES_DIR, cfgFile), "utf8"));
+      assert.ok(cfg?.mcpServers?.civil3d, `${cfgFile} must define mcpServers.civil3d`);
+      assert.equal(cfg.mcpServers.civil3d.command, "node", `${cfgFile} command must be node`);
+    }
+    console.log("[PASS] Test 8: Validated sample_survey_penzd.csv (25 rows) & client JSON examples");
+
     // Test 6: Graceful offline behavior after closing mock bridge
     await closeServer(tcpServer);
     mockClosed = true;
@@ -197,7 +272,7 @@ async function runTests() {
     assert.equal(offlineStatus.endpoint, `127.0.0.1:${port}`);
     console.log("[PASS] Test 6: Verified graceful offline c3d_status ({ connected: false })");
 
-    console.log("\nALL 6 PROTOCOL TESTS PASSED!");
+    console.log("\nALL 8 PROTOCOL TESTS PASSED!");
   } finally {
     await client.close();
     if (!mockClosed) {

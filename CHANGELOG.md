@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.1.0] - 2026-12-25
+
+### Added
+- Vector architecture diagram (`docs/architecture.svg`) illustrating the 4-layer local-first MCP ↔ .NET bridge design.
+- Real live Autodesk Civil 3D 2022 viewport screenshot (`docs/civil3d-live-demo.png`) captured via `c3d_export_view_image` from synthetic test data.
+- Sample dataset and client templates in `examples/` (`sample_survey_penzd.csv`, `claude_desktop_config.json`, `cursor_mcp.json`).
+- Four end-to-end civil engineering prompt workflows in `docs/EXAMPLES.md`.
+- CLI entry polish: `#!/usr/bin/env node` shebang in `mcp-server/server.js`, plus `"bin"` and `"engines": { "node": ">=20.0.0" }` in `mcp-server/package.json`.
+- Community governance files: `CODE_OF_CONDUCT.md`, `.github/ISSUE_TEMPLATE/bug_report.md`, `.github/ISSUE_TEMPLATE/feature_request.md`, and `.github/pull_request_template.md`.
+- Expanded offline protocol test suite (`npm test`) to **8 checks** covering schema completeness across all 36 tools, COGO/Alignment round-trips, and validation of bundled CSV/JSON examples.
+
 ## [1.0.0] - 2026-12-25
 
 ### Added

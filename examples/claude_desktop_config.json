@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "civil3d": {
+      "command": "node",
+      "args": [
+        "C:\\path\\to\\civil3d-mcp-server\\mcp-server\\server.js"
+      ],
+      "env": {
+        "CIVIL3D_MCP_HOST": "127.0.0.1",
+        "CIVIL3D_MCP_PORT": "18765"
+      }
+    }
+  }
+}

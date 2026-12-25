@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
@@ -14,7 +15,7 @@ import {
 
 const server = new McpServer({
   name: "civil3d-mcp-server",
-  version: "1.0.0",
+  version: "1.1.0",
 });
 
 function okJson(data) {
