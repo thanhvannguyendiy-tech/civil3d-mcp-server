@@ -1,0 +1,40 @@
+{
+  "name": "civil3d-mcp-server",
+  "version": "1.0.0",
+  "description": "Model Context Protocol (MCP) server & in-process .NET bridge providing 36 native tools for Autodesk Civil 3D (TIN surfaces, alignments, profiles, COGO points, corridors, AutoLISP).",
+  "type": "module",
+  "main": "server.js",
+  "license": "MIT",
+  "author": "thanhvannguyendiy-tech",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/thanhvannguyendiy-tech/civil3d-mcp-server.git"
+  },
+  "homepage": "https://github.com/thanhvannguyendiy-tech/civil3d-mcp-server#readme",
+  "bugs": {
+    "url": "https://github.com/thanhvannguyendiy-tech/civil3d-mcp-server/issues"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "claude",
+    "claude-code",
+    "civil3d",
+    "autocad",
+    "autodesk",
+    "autolisp",
+    "cad",
+    "bim",
+    "civil-engineering",
+    "dotnet"
+  ],
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test-protocol.mjs",
+    "test:e2e": "node test-mcp.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.1",
+    "zod": "^3.24.2"
+  }
+}

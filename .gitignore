@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+
+# .NET Build outputs
+bridge-dotnet/bin/
+bridge-dotnet/obj/
+*.dll
+*.pdb
+
+# AutoCAD / Civil 3D drawings & backups
+*.dwg
+*.bak
+*.sv$
+*.dwl
+*.dwl2
+
+# Logs & Environment
+*.log
+.env
+.env.*
+
+# OS metadata
+.DS_Store
+Thumbs.db
+desktop.ini

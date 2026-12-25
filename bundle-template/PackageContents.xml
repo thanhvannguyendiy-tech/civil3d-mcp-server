@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ApplicationPackage
+    SchemaVersion="1.0"
+    AutodeskProduct="AutoCAD"
+    ProductType="Application"
+    Name="Civil3DMcpBridge"
+    AppVersion="1.0.0"
+    Description="Local loopback TCP JSON-RPC Bridge connecting Autodesk Civil 3D to MCP clients (Claude Code, Claude Desktop, Cursor, etc.)"
+    Author="civil3d-mcp-server Contributors"
+    ProductCode="{7C3D2022-8F4A-4B9E-A1D2-9E5F4C3D1876}">
+
+    <CompanyDetails Name="civil3d-mcp-server Contributors" />
+
+    <Components Description="Civil 3D MCP .NET Bridge">
+        <RuntimeRequirements OS="Win64" Platform="AutoCAD*|AutoCAD|Civil3D|Map" SeriesMin="R24.0" SeriesMax="R25.0" SupportPath="./Contents" />
+        <ComponentEntry
+            AppName="Civil3DMcpBridge"
+            Version="1.0.0"
+            ModuleName="./Contents/Civil3DMcpBridge.dll"
+            AppDescription="In-process Civil 3D .NET Bridge for MCP"
+            LoadOnAutoCADStartup="True"
+            LoadOnCommandInvocation="True">
+            <Commands GroupName="CIVIL3D_MCP_BRIDGE">
+                <Command Local="MCPSTATUS" Global="MCPSTATUS" />
+                <Command Local="MCPSTART" Global="MCPSTART" />
+                <Command Local="MCPSTOP" Global="MCPSTOP" />
+            </Commands>
+        </ComponentEntry>
+    </Components>
+</ApplicationPackage>
