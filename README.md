@@ -3,6 +3,7 @@
 [![Release](https://img.shields.io/badge/Release-v1.1.0-0ea5e9)](https://github.com/thanhvannguyendiy-tech/civil3d-mcp-server/releases/tag/v1.1.0)
 [![MCP Tools](https://img.shields.io/badge/MCP%20Tools-36%20native-14b8a6)](#capabilities-36-mcp-tools--2-resources)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![CI](https://github.com/thanhvannguyendiy-tech/civil3d-mcp-server/actions/workflows/ci.yml/badge.svg)](https://github.com/thanhvannguyendiy-tech/civil3d-mcp-server/actions/workflows/ci.yml)
 [![Node.js](https://img.shields.io/badge/Node.js-20%2B-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 [![.NET Framework](https://img.shields.io/badge/.NET%20Framework-4.8%20x64-512BD4)](https://dotnet.microsoft.com/)
 [![Protocol](https://img.shields.io/badge/Protocol-MCP-black)](https://modelcontextprotocol.io/)
