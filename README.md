@@ -4,6 +4,7 @@
 [![MCP Tools](https://img.shields.io/badge/MCP%20Tools-36%20native-14b8a6)](#capabilities-36-mcp-tools--2-resources)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![CI](https://github.com/thanhvannguyendiy-tech/civil3d-mcp-server/actions/workflows/ci.yml/badge.svg)](https://github.com/thanhvannguyendiy-tech/civil3d-mcp-server/actions/workflows/ci.yml)
+[![Glama MCP Server](https://glama.ai/mcp/servers/thanhvannguyendiy-tech/civil3d-mcp-server/badges/score.svg)](https://glama.ai/mcp/servers/thanhvannguyendiy-tech/civil3d-mcp-server)
 [![Node.js](https://img.shields.io/badge/Node.js-20%2B-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 [![.NET Framework](https://img.shields.io/badge/.NET%20Framework-4.8%20x64-512BD4)](https://dotnet.microsoft.com/)
 [![Protocol](https://img.shields.io/badge/Protocol-MCP-black)](https://modelcontextprotocol.io/)
@@ -218,6 +219,12 @@ npm test
 cd mcp-server
 npm run test:e2e
 ```
+
+---
+
+## Glama MCP Directory
+
+This server is listed on [Glama](https://glama.ai/mcp/servers/thanhvannguyendiy-tech/civil3d-mcp-server), where you can browse all 36 MCP tools and 2 resources, check the quality score, and test the server interactively with [MCP Inspector](https://glama.ai/mcp/inspector).
 
 ---
 
