@@ -1,6 +1,6 @@
 # Civil 3D MCP Server
 
-[![Release](https://img.shields.io/badge/Release-v1.1.0-0ea5e9)](https://github.com/thanhvannguyendiy-tech/civil3d-mcp-server/releases/tag/v1.1.0)
+[![Release](https://img.shields.io/badge/Release-v1.1.1-0ea5e9)](https://github.com/thanhvannguyendiy-tech/civil3d-mcp-server/releases/tag/v1.1.1)
 [![MCP Tools](https://img.shields.io/badge/MCP%20Tools-36%20native-14b8a6)](#capabilities-36-mcp-tools--2-resources)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![CI](https://github.com/thanhvannguyendiy-tech/civil3d-mcp-server/actions/workflows/ci.yml/badge.svg)](https://github.com/thanhvannguyendiy-tech/civil3d-mcp-server/actions/workflows/ci.yml)
@@ -115,7 +115,7 @@ The viewport image below was captured directly from **Autodesk Civil 3D 2022 Met
 ## Quick Start
 
 ### Prerequisites
-- **Windows 10/11 (x64)** with **Autodesk Civil 3D 2022–2025** installed *(tested live on Civil 3D 2022 Metric; 2023–2025 supported via `-Civil3DVersion` build parameter)*.
+- **Windows 10/11 (x64)** with **Autodesk Civil 3D 2022–2024 (.NET Framework 4.8)** installed *(tested live on Civil 3D 2022 Metric; 2023–2024 supported via `-Civil3DVersion`; Civil 3D 2025+ `.NET 8` port planned for v1.2)*.
 - **.NET Framework 4.8** compiler (`csc.exe`, preinstalled on Windows).
 - **Node.js 20+** and `npm`.
 
@@ -133,7 +133,7 @@ For other Civil 3D versions or custom installation directories:
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\build-and-install.ps1 -Civil3DVersion 2024
 # or
-powershell -ExecutionPolicy Bypass -File .\build-and-install.ps1 -AcadDir "D:\Autodesk\AutoCAD 2025"
+powershell -ExecutionPolicy Bypass -File .\build-and-install.ps1 -AcadDir "D:\Autodesk\AutoCAD 2024"
 ```
 
 This compiles `Civil3DMcpBridge.dll`, installs the Autodesk Autoloader bundle to:
@@ -189,9 +189,9 @@ Included AutoLISP helper (`autolisp/PickToaDo.lsp`):
 
 ## Roadmap
 
-- **v1.2** — Corridor baseline/region and assembly creation tools.
+- **v1.2** — Civil 3D 2025–2026 (`.NET 8` / `dotnet build` port), plus corridor baseline/region and assembly creation tools.
 - **v1.3** — Sample line groups & cross-section export utilities.
-- **v1.4** — Expanded Civil 3D 2023–2026 automated compatibility verification.
+- **v1.4** — Automated Civil 3D 2023–2026 compatibility verification matrix.
 - **v1.5** — Additional open-source surveying & earthwork AutoLISP helpers.
 
 ---

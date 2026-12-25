@@ -5,6 +5,11 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+$ver = 0
+if ([string]::IsNullOrWhiteSpace($AcadDir) -and [int]::TryParse($Civil3DVersion, [ref]$ver) -and $ver -ge 2025) {
+    throw "Civil 3D $Civil3DVersion targets .NET 8 ('dotnet build'), while this script compiles a .NET Framework 4.8 assembly for Civil 3D 2022-2024 (R24.0-R24.3). .NET 8 support for Civil 3D 2025+ is planned for v1.2."
+}
+
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $outDir = Join-Path $scriptDir 'bin'
 New-Item -ItemType Directory -Force -Path $outDir | Out-Null

@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.1.1] - 2026-12-25
+
+### Changed
+- Clarified compatibility in `README.md` and `bundle-template/PackageContents.xml` (`SeriesMax="R24.3"`): current `.NET Framework 4.8` bridge targets **Autodesk Civil 3D 2022–2024** (tested live on Civil 3D 2022 Metric), while Civil 3D 2025–2026 (`.NET 8` / `dotnet build` port) is planned for **v1.2**.
+- Added an explicit version guard in `bridge-dotnet/build.ps1` that fails fast with a helpful `.NET 8` explanation when `-Civil3DVersion 2025` or newer is passed without `-AcadDir`.
+- Tightly cropped and sharpened `docs/civil3d-live-demo.png` for clearer viewport readability.
+- Enabled GitHub Discussions for community Q&A and version compatibility reports.
+
+### Added
+- GitHub Social Preview image (`docs/social-preview.png`, `1280×640`).
+- Live GitHub Actions CI status badge in `README.md` (Ubuntu & Windows, Node.js 20/22).
+
+### Removed
+- Redundant `docs/ci.yml.example` template (replaced by live `.github/workflows/ci.yml`).
+
 ## [1.1.0] - 2026-12-25
 
 ### Added

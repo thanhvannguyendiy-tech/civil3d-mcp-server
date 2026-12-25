@@ -12,7 +12,7 @@
     <CompanyDetails Name="civil3d-mcp-server Contributors" />
 
     <Components Description="Civil 3D MCP .NET Bridge">
-        <RuntimeRequirements OS="Win64" Platform="AutoCAD*|AutoCAD|Civil3D|Map" SeriesMin="R24.0" SeriesMax="R25.0" SupportPath="./Contents" />
+        <RuntimeRequirements OS="Win64" Platform="AutoCAD*|AutoCAD|Civil3D|Map" SeriesMin="R24.0" SeriesMax="R24.3" SupportPath="./Contents" />
         <ComponentEntry
             AppName="Civil3DMcpBridge"
             Version="1.0.0"
