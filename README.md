@@ -1,6 +1,6 @@
 # Civil 3D MCP Server
 
-[![Release](https://img.shields.io/badge/Release-v1.1.1-0ea5e9)](https://github.com/thanhvannguyendiy-tech/civil3d-mcp-server/releases/tag/v1.1.1)
+[![Release](https://img.shields.io/badge/Release-v1.2.0-0ea5e9)](https://github.com/thanhvannguyendiy-tech/civil3d-mcp-server/releases/tag/v1.2.0)
 [![MCP Tools](https://img.shields.io/badge/MCP%20Tools-36%20native-14b8a6)](#capabilities-36-mcp-tools--2-resources)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![CI](https://github.com/thanhvannguyendiy-tech/civil3d-mcp-server/actions/workflows/ci.yml/badge.svg)](https://github.com/thanhvannguyendiy-tech/civil3d-mcp-server/actions/workflows/ci.yml)
@@ -183,8 +183,25 @@ Included AutoLISP helper (`autolisp/PickToaDo.lsp`):
 |---|---|---|
 | `CIVIL3D_MCP_HOST` | `127.0.0.1` | Host address of the local TCP bridge. |
 | `CIVIL3D_MCP_PORT` | `18765` | TCP port used by both the .NET bridge and MCP server. |
+| `CIVIL3D_MCP_READ_ONLY` | `false` | When `true`, blocks all write/destructive tools before reaching the bridge and opens drawings read-only. |
+| `CIVIL3D_MCP_EXPECTED_UNITS` | *(unset)* | Optional default unit guard applied to write calls (`Meters`, `Millimeters`, `Feet`, `Inches`, `Unitless`). |
+| `CIVIL3D_MCP_EXPECTED_CRS` | *(unset)* | Optional default `CoordinateSystemCode` guard applied to write calls (e.g., `VN-2000`, `UTM84-48N`). |
 | `CIVIL3D_EXE` | `C:\Program Files\Autodesk\AutoCAD 2022\acad.exe` | Path to `acad.exe` used by `c3d_launch`. |
 | `CIVIL3D_AECBASE_DBX` | `C:\Program Files\Autodesk\AutoCAD 2022\AecBase.dbx` | Path to `AecBase.dbx` passed when launching Civil 3D. |
+
+---
+
+## Safety & Guardrails (`v1.2.0`)
+
+Designed for production CAD/surveying drawings, `civil3d-mcp-server` enforces **two independent protection layers**:
+
+1. **Read/Write Separation & Dry-Run Preview:**
+   - Every tool exposes standard MCP `ToolAnnotations` (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`) so clients like Claude Code and Claude Desktop can auto-approve inspections while prompting before writes or edits.
+   - Set `CIVIL3D_MCP_READ_ONLY=true` to lock a session into strict inspection mode (`c3d_open_drawing` forces read-only and all write/destructive tools abort before contacting Civil 3D).
+   - Write and execution tools accept optional `dryRun: true` to validate units/CRS, estimate item count, and report XY bounds without modifying the drawing. All real mutations run inside an atomic AutoCAD `DocumentLock` + `Transaction`.
+2. **Units, Coordinate System & Axis-Order Guards:**
+   - **Schema layer (`zod`):** Rejects `NaN`/`Infinity` coordinates, validates `expectedUnits` enum values, and supports explicit `coordinateOrder: "EN" | "NE"`.
+   - **In-process `.NET Bridge` layer (`SafetyGuards.cs`):** Blocks writes to read-only drawings, compares `expectedUnits` / `expectedCoordinateSystem` against live drawing `INSUNITS` + Civil 3D `UnitZoneSettings`, and automatically swaps surveying `(Northing, Easting)` inputs (`"NE"`) into CAD `(Easting, Northing)` before writing geometry.
 
 ---
 
@@ -207,7 +224,7 @@ Included AutoLISP helper (`autolisp/PickToaDo.lsp`):
 
 ## Testing
 
-### Offline MCP Protocol Suite (runs without Civil 3D, 8/8 checks)
+### Offline MCP Protocol Suite (runs without Civil 3D, 11/11 checks)
 ```bash
 cd mcp-server
 npm install

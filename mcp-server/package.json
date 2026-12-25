@@ -1,6 +1,6 @@
 {
   "name": "civil3d-mcp-server",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Model Context Protocol (MCP) server & in-process .NET bridge providing 36 native tools for Autodesk Civil 3D (TIN surfaces, alignments, profiles, COGO points, corridors, AutoLISP).",
   "type": "module",
   "main": "server.js",

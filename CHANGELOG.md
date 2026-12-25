@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.2.0] - 2026-12-25
+
+### Added
+- **Read/Write Separation & Read-Only Mode (Layer 1):**
+  - Registered all 36 tools with explicit MCP `ToolAnnotations` (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`) via `server.registerTool()`.
+  - Added `CIVIL3D_MCP_READ_ONLY=true` environment switch to block all write/destructive tools in Node.js before reaching the `.NET` bridge and force `c3d_open_drawing` to open read-only.
+  - Added optional `dryRun: true` preview support across write/execution tools (validates guards, returns `estimatedItemCount` and `inputBounds` without modifying the drawing).
+- **Units, CRS & Axis-Order Guards (Layer 2):**
+  - Added `bridge-dotnet/SafetyGuards.cs` (strict C# 5 / `.NET Framework 4.8`) validating live `IsReadOnly`, `INSUNITS`, Civil 3D `UnitZoneSettings.DrawingUnits`, and `CoordinateSystemCode` before writes or AutoLISP execution.
+  - Added finite-number `zod` validation (`NaN`/`Infinity` rejection), optional `expectedUnits`, `expectedCoordinateSystem`, and geodesic `coordinateOrder: "NE"` → CAD `"EN"` auto-swap.
+  - Added optional server defaults `CIVIL3D_MCP_EXPECTED_UNITS` and `CIVIL3D_MCP_EXPECTED_CRS`, surfaced in `c3d_status` and `civil3d://status`.
+- Expanded offline protocol test suite (`npm test`) to **11 checks** covering ToolAnnotations, safety parameter forwarding, invalid enum/non-finite rejection, and `CIVIL3D_MCP_READ_ONLY=true` isolation.
+
 ## [1.1.1] - 2026-12-25
 
 ### Changed

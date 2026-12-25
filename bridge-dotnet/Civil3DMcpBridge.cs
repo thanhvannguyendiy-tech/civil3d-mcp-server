@@ -27,7 +27,7 @@ namespace Civil3DMcpBridge
 
     public sealed class BridgePlugin : IExtensionApplication
     {
-        public const string BridgeVersion = "1.0.0";
+        public const string BridgeVersion = "1.2.0";
         private static int _port = 18765;
         private static UiDispatcherControl _dispatcher;
         private static TcpListener _listener;
@@ -385,8 +385,19 @@ namespace Civil3DMcpBridge
         {
             Dictionary<string, object> prep = (Dictionary<string, object>)ExecuteOnUiThread(delegate
             {
+                Dictionary<string, object> dryRunResp;
+                SafetyGuards.ValidateAndPrepareWrite("run_lisp", parameters, out dryRunResp);
+                if (dryRunResp != null)
+                {
+                    return dryRunResp;
+                }
                 return DrawingHandlers.PrepareAndLaunchLisp(parameters);
             }, Math.Min(timeoutMs, 15000));
+
+            if (JsonHelper.GetBool(prep, "dryRun", false))
+            {
+                return prep;
+            }
 
             string outFile = JsonHelper.GetString(prep, "outFile", "");
             string doneFile = JsonHelper.GetString(prep, "doneFile", "");
@@ -473,6 +484,13 @@ namespace Civil3DMcpBridge
             if (activeDoc != null && activeDoc.Database != null)
             {
                 Autodesk.AutoCAD.DatabaseServices.HostApplicationServices.WorkingDatabase = activeDoc.Database;
+            }
+
+            Dictionary<string, object> dryRunResp;
+            SafetyGuards.ValidateAndPrepareWrite(action, p, out dryRunResp);
+            if (dryRunResp != null)
+            {
+                return dryRunResp;
             }
 
             switch (action)

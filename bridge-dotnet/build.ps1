@@ -49,6 +49,7 @@ foreach ($r in $refs) {
 
 $sources = @(
     (Join-Path $scriptDir 'JsonHelper.cs'),
+    (Join-Path $scriptDir 'SafetyGuards.cs'),
     (Join-Path $scriptDir 'Civil3DMcpBridge.cs'),
     (Join-Path $scriptDir 'DrawingHandlers.cs'),
     (Join-Path $scriptDir 'CivilHandlers.cs')

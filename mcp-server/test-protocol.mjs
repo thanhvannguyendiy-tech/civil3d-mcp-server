@@ -52,6 +52,17 @@ function createMockBridgeServer() {
     create_cogo_points: (params) => ({
       createdCount: Array.isArray(params.points) ? params.points.length : 0,
       source: params.csvPath || "json",
+      echoDryRun: Boolean(params.dryRun),
+      echoUnits: params.expectedUnits || null,
+      echoCrs: params.expectedCoordinateSystem || null,
+      echoOrder: params.coordinateOrder || "EN",
+    }),
+    draw_entities: (params) => ({
+      createdCount: Array.isArray(params.entities) ? params.entities.length : 0,
+      echoDryRun: Boolean(params.dryRun),
+      echoUnits: params.expectedUnits || null,
+      echoCrs: params.expectedCoordinateSystem || null,
+      echoOrder: params.coordinateOrder || "EN",
     }),
     create_alignment: (params) => ({
       name: params.name,
@@ -261,6 +272,130 @@ async function runTests() {
     }
     console.log("[PASS] Test 8: Validated sample_survey_penzd.csv (25 rows) & client JSON examples");
 
+    // Test 9: Verify MCP ToolAnnotations across all 36 tools
+    const toolByName = new Map(toolsRes.tools.map((t) => [t.name, t]));
+    for (const tool of toolsRes.tools) {
+      assert.ok(tool.annotations, `Tool ${tool.name} must define MCP annotations`);
+      assert.equal(
+        typeof tool.annotations.readOnlyHint,
+        "boolean",
+        `Tool ${tool.name} annotations.readOnlyHint must be boolean`
+      );
+      assert.equal(
+        typeof tool.annotations.destructiveHint,
+        "boolean",
+        `Tool ${tool.name} annotations.destructiveHint must be boolean`
+      );
+    }
+    for (const roName of [
+      "c3d_status",
+      "c3d_list_surfaces",
+      "c3d_query_entities",
+      "c3d_sample_surface_elevation",
+      "c3d_list_alignments",
+    ]) {
+      assert.equal(toolByName.get(roName).annotations.readOnlyHint, true, `${roName} must be readOnlyHint=true`);
+      assert.equal(toolByName.get(roName).annotations.destructiveHint, false, `${roName} must be destructiveHint=false`);
+    }
+    for (const writeName of ["c3d_create_cogo_points", "c3d_create_alignment", "c3d_draw_entities"]) {
+      assert.equal(toolByName.get(writeName).annotations.readOnlyHint, false, `${writeName} must be readOnlyHint=false`);
+    }
+    for (const destName of ["c3d_modify_entities", "c3d_run_lisp", "c3d_send_command"]) {
+      assert.equal(toolByName.get(destName).annotations.destructiveHint, true, `${destName} must be destructiveHint=true`);
+    }
+    console.log("[PASS] Test 9: Verified MCP ToolAnnotations across all 36 tools");
+
+    // Test 10: Verify Layer 2 safety params forwarding & invalid enum rejection
+    const guardCogo = await client.callTool({
+      name: "c3d_create_cogo_points",
+      arguments: {
+        points: [{ x: 2324500.5, y: 582100.2, z: 12.3, rawDescription: "TN" }],
+        dryRun: true,
+        expectedUnits: "Meters",
+        expectedCoordinateSystem: "VN-2000",
+        coordinateOrder: "NE",
+      },
+    });
+    assert.ok(!guardCogo.isError, "c3d_create_cogo_points with safety params should succeed");
+    const guardCogoData = parseJsonToolText(guardCogo);
+    assert.equal(guardCogoData.echoDryRun, true);
+    assert.equal(guardCogoData.echoUnits, "Meters");
+    assert.equal(guardCogoData.echoCrs, "VN-2000");
+    assert.equal(guardCogoData.echoOrder, "NE");
+
+    const guardDraw = await client.callTool({
+      name: "c3d_draw_entities",
+      arguments: {
+        entities: [{ type: "line", start: [0, 0, 0], end: [10, 5, 0] }],
+        dryRun: true,
+        expectedUnits: "Meters",
+        coordinateOrder: "NE",
+      },
+    });
+    assert.ok(!guardDraw.isError, "c3d_draw_entities with safety params should succeed");
+    assert.equal(parseJsonToolText(guardDraw).echoDryRun, true);
+
+    const badUnits = await client.callTool({
+      name: "c3d_create_cogo_points",
+      arguments: {
+        points: [{ x: 1, y: 2, z: 3 }],
+        expectedUnits: "LightYears",
+      },
+    });
+    assert.equal(badUnits.isError, true, "Invalid expectedUnits enum must be rejected by Zod");
+
+    const badCoord = await client.callTool({
+      name: "c3d_create_cogo_points",
+      arguments: {
+        points: [{ x: 1e309, y: 2, z: 3 }],
+      },
+    });
+    assert.equal(badCoord.isError, true, "Non-finite coordinates must be rejected by Zod");
+    console.log("[PASS] Test 10: Verified dryRun/units/CRS/NE forwarding & invalid-param rejection");
+
+    // Test 11: Verify CIVIL3D_MCP_READ_ONLY=true blocks write/destructive calls before touching bridge
+    const roTransport = new StdioClientTransport({
+      command: process.execPath,
+      args: [SERVER_PATH],
+      env: {
+        ...process.env,
+        CIVIL3D_MCP_HOST: "127.0.0.1",
+        CIVIL3D_MCP_PORT: String(port),
+        CIVIL3D_MCP_READ_ONLY: "true",
+        CIVIL3D_MCP_EXPECTED_UNITS: "Meters",
+      },
+      stderr: "pipe",
+    });
+    const roClient = new Client({ name: "civil3d-mcp-readonly-test", version: "1.2.0" });
+    await roClient.connect(roTransport);
+    try {
+      const roStatus = parseJsonToolText(await roClient.callTool({ name: "c3d_status", arguments: {} }));
+      assert.equal(roStatus.readOnlyMode, true);
+      assert.equal(roStatus.defaultExpectedUnits, "Meters");
+
+      const roRead = await roClient.callTool({ name: "c3d_list_surfaces", arguments: {} });
+      assert.ok(!roRead.isError, "Read tool must still work in CIVIL3D_MCP_READ_ONLY mode");
+
+      const bridgeCountBefore = requests.length;
+      for (const blockedTool of [
+        { name: "c3d_draw_entities", arguments: { entities: [{ type: "point", position: [0, 0, 0] }] } },
+        { name: "c3d_modify_entities", arguments: { handles: ["1A"], delete: true } },
+        { name: "c3d_run_lisp", arguments: { expression: '(+ 1 1)' } },
+      ]) {
+        const res = await roClient.callTool(blockedTool);
+        assert.equal(res.isError, true, `${blockedTool.name} must be blocked in read-only mode`);
+        assert.match(res.content[0].text, /CIVIL3D_MCP_READ_ONLY/);
+      }
+      assert.equal(
+        requests.length,
+        bridgeCountBefore,
+        "Blocked write/destructive calls must NOT reach the TCP bridge"
+      );
+      console.log("[PASS] Test 11: Verified CIVIL3D_MCP_READ_ONLY=true isolates reads and blocks writes");
+    } finally {
+      await roClient.close();
+    }
+
     // Test 6: Graceful offline behavior after closing mock bridge
     await closeServer(tcpServer);
     mockClosed = true;
@@ -272,7 +407,7 @@ async function runTests() {
     assert.equal(offlineStatus.endpoint, `127.0.0.1:${port}`);
     console.log("[PASS] Test 6: Verified graceful offline c3d_status ({ connected: false })");
 
-    console.log("\nALL 8 PROTOCOL TESTS PASSED!");
+    console.log("\nALL 11 PROTOCOL TESTS PASSED!");
   } finally {
     await client.close();
     if (!mockClosed) {
