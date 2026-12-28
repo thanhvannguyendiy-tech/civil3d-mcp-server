@@ -245,6 +245,12 @@ This server is listed on [Glama](https://glama.ai/mcp/servers/thanhvannguyendiy-
 
 ---
 
+## Related Projects
+
+- **[`autocad-mcp-server`](https://github.com/thanhvannguyendiy-tech/autocad-mcp-server)** — Pure AutoCAD companion MCP server (**18 `acad_*` tools**, zero Civil 3D dependencies, runs on plain AutoCAD / Map 3D / Architecture / Mechanical `2022–2024` on port `18766`).
+
+---
+
 ## Contributing & Community
 
 Contributions are warmly welcomed! See [`CONTRIBUTING.md`](CONTRIBUTING.md), [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md), and the issue/PR templates in `.github/`.
