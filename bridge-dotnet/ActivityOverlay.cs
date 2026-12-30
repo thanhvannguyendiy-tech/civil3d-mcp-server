@@ -34,23 +34,46 @@ namespace Civil3DMcpBridge
         private const int SWP_SHOWWINDOW = 0x0040;
         private static readonly IntPtr HWND_TOP = IntPtr.Zero;
 
-        private const int FORM_WIDTH = 620;
-        private const int FORM_HEIGHT = 82;
+        // Strict 4px grid dimensions
+        private const int FORM_WIDTH = 560;
+        private const int FORM_HEIGHT = 68;
+        private const int OUTER_RADIUS = 12;
+        private const int PAD_X = 16;
+        private const int PAD_Y = 16;
+        private const int RETICLE_SIZE = 36;
+        private const int RETICLE_RADIUS = 8;
         private const int CLOSE_BTN_SIZE = 28;
 
-        private readonly string _brandName;
+        // Quiet graphite ramp (matching Autodesk dark canvas)
+        private static readonly Color BgSurface = Color.FromArgb(24, 26, 31);          // #181A1F
+        private static readonly Color BgReticle = Color.FromArgb(34, 37, 44);          // #22252C
+        private static readonly Color BgCloseHover = Color.FromArgb(40, 44, 53);       // #282C35
+        private static readonly Color HairlineOuter = Color.FromArgb(30, 238, 240, 245);
+        private static readonly Color HairlineInner = Color.FromArgb(24, 238, 240, 245);
+        private static readonly Color TopHighlight = Color.FromArgb(18, 255, 255, 255);
+        private static readonly Color ProgressTrack = Color.FromArgb(22, 238, 240, 245);
+        private static readonly Color TextPrimary = Color.FromArgb(238, 240, 245);     // #EEF0F5
+        private static readonly Color TextSecondary = Color.FromArgb(156, 163, 175);   // #9CA3AF
+        private static readonly Color TextMuted = Color.FromArgb(118, 125, 140);       // #767D8C
+        private static readonly Color ReticleTicks = Color.FromArgb(120, 163, 169, 184);
+
+        // Restrained semantic accents (state meaning only)
+        private static readonly Color AccentAmber = Color.FromArgb(229, 169, 59);      // #E5A93B
+        private static readonly Color AccentBlue = Color.FromArgb(96, 165, 250);       // #60A5FA
+        private static readonly Color AccentGreen = Color.FromArgb(76, 195, 138);      // #4CC38A
+
+        private readonly string _brandLabel;
         private readonly Rectangle _closeRect;
         private bool _closeHover;
         private HudMode _mode = HudMode.Hidden;
         private string _titleText = "";
-        private string _subText = "";
+        private string _telemetryText = "";
         private float _progress = 0f;
-        private int _pulsePhase = 0;
+        private int _tickPhase = 0;
 
         private readonly Font _fontTitle;
-        private readonly Font _fontSub;
-        private readonly Font _fontBrand;
-        private readonly Font _fontClose;
+        private readonly Font _fontTelemetry;
+        private readonly Font _fontPort;
 
         [DllImport("user32.dll")]
         private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
@@ -79,25 +102,39 @@ namespace Civil3DMcpBridge
             public int Bottom;
         }
 
-        public HudOverlayForm(string brandName)
+        public HudOverlayForm(string brandLabel)
         {
-            _brandName = brandName;
+            _brandLabel = brandLabel;
             this.FormBorderStyle = FormBorderStyle.None;
             this.StartPosition = FormStartPosition.Manual;
             this.ShowInTaskbar = false;
             this.TopMost = false;
             this.DoubleBuffered = true;
             this.Size = new Size(FORM_WIDTH, FORM_HEIGHT);
-            this.BackColor = Color.FromArgb(17, 24, 39);
-            this.Text = brandName + " Activity HUD";
-            this._closeRect = new Rectangle(FORM_WIDTH - CLOSE_BTN_SIZE - 10, 10, CLOSE_BTN_SIZE, CLOSE_BTN_SIZE);
+            this.BackColor = BgSurface;
+            this.Text = brandLabel + " Activity HUD";
+            this._closeRect = new Rectangle(FORM_WIDTH - CLOSE_BTN_SIZE - 12, 12, CLOSE_BTN_SIZE, CLOSE_BTN_SIZE);
 
-            _fontTitle = new Font("Segoe UI", 15.0f, FontStyle.Bold, GraphicsUnit.Pixel);
-            _fontSub = new Font("Segoe UI", 12.5f, FontStyle.Regular, GraphicsUnit.Pixel);
-            _fontBrand = new Font("Segoe UI", 10.5f, FontStyle.Bold, GraphicsUnit.Pixel);
-            _fontClose = new Font("Segoe UI", 16.0f, FontStyle.Bold, GraphicsUnit.Pixel);
+            _fontTitle = CreateTitleFont();
+            _fontTelemetry = new Font("Consolas", 12.0f, FontStyle.Regular, GraphicsUnit.Pixel);
+            _fontPort = new Font("Consolas", 11.0f, FontStyle.Regular, GraphicsUnit.Pixel);
 
             ApplyRoundedRegion();
+        }
+
+        private static Font CreateTitleFont()
+        {
+            try
+            {
+                Font f = new Font("Segoe UI Semibold", 14.0f, FontStyle.Regular, GraphicsUnit.Pixel);
+                if (f.Name.IndexOf("Semibold", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    return f;
+                }
+                f.Dispose();
+            }
+            catch { }
+            return new Font("Segoe UI", 14.0f, FontStyle.Regular, GraphicsUnit.Pixel);
         }
 
         protected override bool ShowWithoutActivation
@@ -117,7 +154,8 @@ namespace Civil3DMcpBridge
 
         private void ApplyRoundedRegion()
         {
-            IntPtr hRgn = CreateRoundRectRgn(0, 0, this.Width + 1, this.Height + 1, 16, 16);
+            int diam = OUTER_RADIUS * 2;
+            IntPtr hRgn = CreateRoundRectRgn(0, 0, this.Width + 1, this.Height + 1, diam, diam);
             if (hRgn != IntPtr.Zero)
             {
                 try
@@ -131,13 +169,13 @@ namespace Civil3DMcpBridge
             }
         }
 
-        public void SetHudState(HudMode mode, string titleText, string subText, float progress, int pulsePhase)
+        public void SetHudState(HudMode mode, string titleText, string telemetryText, float progress, int tickPhase)
         {
             _mode = mode;
             _titleText = titleText ?? "";
-            _subText = subText ?? "";
+            _telemetryText = telemetryText ?? "";
             _progress = progress;
-            _pulsePhase = pulsePhase;
+            _tickPhase = tickPhase;
             this.Invalidate();
         }
 
@@ -172,7 +210,7 @@ namespace Civil3DMcpBridge
                 if (areaWidth < 200 || areaHeight < 120) return;
 
                 int x = rc.Left + (areaWidth - this.Width) / 2;
-                int y = rc.Top + 18;
+                int y = rc.Top + 16;
                 if (x < rc.Left + 8) x = rc.Left + 8;
 
                 if (this.Left != x || this.Top != y)
@@ -241,147 +279,184 @@ namespace Civil3DMcpBridge
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
 
-            Color bg = Color.FromArgb(17, 24, 39);
-            Color accent = Color.FromArgb(245, 158, 11); // Amber
-            Color titleColor = Color.FromArgb(254, 243, 199);
-            Color subColor = Color.FromArgb(203, 213, 225);
-
+            Color accent = AccentAmber;
             if (_mode == HudMode.BusyRead)
             {
-                accent = Color.FromArgb(56, 189, 248); // Sky blue
-                titleColor = Color.FromArgb(224, 242, 254);
+                accent = AccentBlue;
             }
             else if (_mode == HudMode.Done)
             {
-                bg = Color.FromArgb(6, 44, 35);
-                accent = Color.FromArgb(16, 185, 129); // Emerald
-                titleColor = Color.FromArgb(209, 250, 229);
-                subColor = Color.FromArgb(167, 243, 208);
+                accent = AccentGreen;
             }
 
-            using (SolidBrush bgBrush = new SolidBrush(bg))
+            // Quiet neutral graphite surface (consistent across all states)
+            using (SolidBrush bgBrush = new SolidBrush(BgSurface))
             {
                 g.FillRectangle(bgBrush, 0, 0, this.Width, this.Height);
             }
 
-            // Left vertical accent stripe
-            using (SolidBrush stripeBrush = new SolidBrush(accent))
+            // Subtle 1px top inset highlight (quiet dark depth without shadows/glows)
+            using (Pen hlPen = new Pen(TopHighlight, 1.0f))
             {
-                g.FillRectangle(stripeBrush, 0, 0, 6, this.Height);
+                g.DrawLine(hlPen, OUTER_RADIUS, 1, this.Width - OUTER_RADIUS, 1);
             }
 
-            // Outer rounded border
-            using (Pen borderPen = new Pen(accent, 1.5f))
+            // Neutral 1px outer hairline border
+            using (Pen borderPen = new Pen(HairlineOuter, 1.0f))
+            using (GraphicsPath outerPath = CreateRoundRectPath(new RectangleF(0.5f, 0.5f, this.Width - 1.0f, this.Height - 1.0f), OUTER_RADIUS - 0.5f))
             {
-                using (GraphicsPath path = CreateRoundRectPath(new RectangleF(0.75f, 0.75f, this.Width - 1.5f, this.Height - 1.5f), 8f))
+                g.DrawPath(borderPen, outerPath);
+            }
+
+            // Signature moment: 36x36 recessed geodetic crosshair reticle module (nested radius 8px)
+            RectangleF reticleBox = new RectangleF(PAD_X, PAD_Y, RETICLE_SIZE, RETICLE_SIZE);
+            using (GraphicsPath retPath = CreateRoundRectPath(reticleBox, RETICLE_RADIUS))
+            {
+                using (SolidBrush retBg = new SolidBrush(BgReticle))
                 {
-                    g.DrawPath(borderPen, path);
+                    g.FillPath(retBg, retPath);
+                }
+                using (Pen retBorder = new Pen(HairlineInner, 1.0f))
+                {
+                    g.DrawPath(retBorder, retPath);
                 }
             }
 
-            // Pulsing indicator dot or checkmark
-            int dotX = 18;
-            int dotY = 18;
+            float cx = PAD_X + (RETICLE_SIZE / 2.0f); // 34
+            float cy = PAD_Y + (RETICLE_SIZE / 2.0f); // 34
             if (_mode == HudMode.Done)
             {
-                using (SolidBrush b = new SolidBrush(accent))
-                {
-                    g.FillEllipse(b, dotX, dotY, 18, 18);
-                }
-                using (Pen checkPen = new Pen(Color.FromArgb(6, 44, 35), 2.2f))
+                // Crisp vector checkmark (stroke 1.8px, round caps)
+                using (Pen checkPen = new Pen(accent, 1.8f))
                 {
                     checkPen.StartCap = LineCap.Round;
                     checkPen.EndCap = LineCap.Round;
-                    g.DrawLine(checkPen, dotX + 4.5f, dotY + 9.5f, dotX + 8.0f, dotY + 13.0f);
-                    g.DrawLine(checkPen, dotX + 8.0f, dotY + 13.0f, dotX + 13.5f, dotY + 5.5f);
+                    checkPen.LineJoin = LineJoin.Round;
+                    g.DrawLine(checkPen, cx - 6.5f, cy + 0.5f, cx - 2.0f, cy + 5.0f);
+                    g.DrawLine(checkPen, cx - 2.0f, cy + 5.0f, cx + 6.5f, cy - 4.5f);
                 }
             }
             else
             {
-                float alphaFrac = 0.45f + 0.55f * (float)Math.Abs(Math.Sin(_pulsePhase * 0.25));
-                Color halo = Color.FromArgb((int)(85 * alphaFrac), accent);
-                using (SolidBrush hBrush = new SolidBrush(halo))
+                // Four surveying crosshair ticks
+                using (Pen tickPen = new Pen(ReticleTicks, 1.0f))
                 {
-                    g.FillEllipse(hBrush, dotX - 3, dotY - 3, 22, 22);
+                    g.DrawLine(tickPen, cx, cy - 13f, cx, cy - 9f);
+                    g.DrawLine(tickPen, cx, cy + 9f, cx, cy + 13f);
+                    g.DrawLine(tickPen, cx - 13f, cy, cx - 9f, cy);
+                    g.DrawLine(tickPen, cx + 9f, cy, cx + 13f, cy);
                 }
-                using (SolidBrush dBrush = new SolidBrush(accent))
+
+                // Calm rotating orbital arc while actively working (no fuzzy glow)
+                if (_mode == HudMode.BusyWrite || _mode == HudMode.BusyRead)
                 {
-                    g.FillEllipse(dBrush, dotX + 1, dotY + 1, 14, 14);
+                    float startAngle = (_tickPhase * 18) % 360;
+                    using (Pen arcPen = new Pen(accent, 1.5f))
+                    {
+                        arcPen.StartCap = LineCap.Round;
+                        arcPen.EndCap = LineCap.Round;
+                        g.DrawArc(arcPen, cx - 9f, cy - 9f, 18f, 18f, startAngle, 92f);
+                    }
+                }
+
+                // Crisp 6px solid center target dot
+                using (SolidBrush dotBrush = new SolidBrush(accent))
+                {
+                    g.FillEllipse(dotBrush, cx - 3f, cy - 3f, 6f, 6f);
                 }
             }
 
-            // Title & subtitle
-            RectangleF titleRect = new RectangleF(48, 15, this.Width - 96, 26);
-            RectangleF subRect = new RectangleF(48, 43, this.Width - 156, 22);
-            StringFormat sf = new StringFormat();
-            sf.Trimming = StringTrimming.EllipsisCharacter;
-            sf.FormatFlags = StringFormatFlags.NoWrap;
-
-            using (SolidBrush tBrush = new SolidBrush(titleColor))
+            // Primary sentence-case status line (x=64, 12px gap from reticle module)
+            RectangleF titleRect = new RectangleF(64, 14, 444, 24);
+            using (StringFormat sf = new StringFormat())
             {
-                g.DrawString(_titleText, _fontTitle, tBrush, titleRect, sf);
+                sf.Trimming = StringTrimming.EllipsisCharacter;
+                sf.FormatFlags = StringFormatFlags.NoWrap;
+                using (SolidBrush tBrush = new SolidBrush(TextPrimary))
+                {
+                    g.DrawString(_titleText, _fontTitle, tBrush, titleRect, sf);
+                }
             }
-            using (SolidBrush sBrush = new SolidBrush(subColor))
-            {
-                g.DrawString(_subText, _fontSub, sBrush, subRect, sf);
-            }
-            sf.Dispose();
 
-            // Right small brand tag
-            using (SolidBrush tagBrush = new SolidBrush(Color.FromArgb(148, 163, 184)))
+            // Tabular mono telemetry line
+            RectangleF telRect = new RectangleF(64, 38, 336, 18);
+            using (StringFormat sf = new StringFormat())
             {
-                StringFormat rsf = new StringFormat();
+                sf.Trimming = StringTrimming.EllipsisCharacter;
+                sf.FormatFlags = StringFormatFlags.NoWrap;
+                using (SolidBrush sBrush = new SolidBrush(TextSecondary))
+                {
+                    g.DrawString(_telemetryText, _fontTelemetry, sBrush, telRect, sf);
+                }
+            }
+
+            // Quiet right-aligned host & port tag (no pill badge)
+            RectangleF portRect = new RectangleF(404, 39, 140, 16);
+            using (StringFormat rsf = new StringFormat())
+            {
                 rsf.Alignment = StringAlignment.Far;
-                g.DrawString(_brandName, _fontBrand, tagBrush, new RectangleF(this.Width - 132, 46, 114, 18), rsf);
-                rsf.Dispose();
+                rsf.FormatFlags = StringFormatFlags.NoWrap;
+                using (SolidBrush pBrush = new SolidBrush(TextMuted))
+                {
+                    g.DrawString(_brandLabel, _fontPort, pBrush, portRect, rsf);
+                }
             }
 
-            // Close button (X)
+            // Crisp vector close button (1.5px stroke X inside 28x28 hit-box, 6px hover radius)
             if (_closeHover)
             {
-                using (SolidBrush hb = new SolidBrush(Color.FromArgb(55, 255, 255, 255)))
+                using (GraphicsPath hoverPath = CreateRoundRectPath(new RectangleF(_closeRect.X, _closeRect.Y, _closeRect.Width, _closeRect.Height), 6f))
+                using (SolidBrush hb = new SolidBrush(BgCloseHover))
                 {
-                    g.FillEllipse(hb, _closeRect);
+                    g.FillPath(hb, hoverPath);
                 }
             }
-            using (SolidBrush cb = new SolidBrush(_closeHover ? Color.White : Color.FromArgb(148, 163, 184)))
+            float xMid = _closeRect.X + (_closeRect.Width / 2.0f);
+            float yMid = _closeRect.Y + (_closeRect.Height / 2.0f);
+            using (Pen xPen = new Pen(_closeHover ? TextPrimary : TextMuted, 1.5f))
             {
-                StringFormat csf = new StringFormat();
-                csf.Alignment = StringAlignment.Center;
-                csf.LineAlignment = StringAlignment.Center;
-                g.DrawString("×", _fontClose, cb, _closeRect, csf);
-                csf.Dispose();
+                xPen.StartCap = LineCap.Round;
+                xPen.EndCap = LineCap.Round;
+                g.DrawLine(xPen, xMid - 4f, yMid - 4f, xMid + 4f, yMid + 4f);
+                g.DrawLine(xPen, xMid + 4f, yMid - 4f, xMid - 4f, yMid + 4f);
             }
 
-            // Bottom progress / animation bar
-            int barTop = this.Height - 5;
-            using (SolidBrush track = new SolidBrush(Color.FromArgb(30, 41, 59)))
+            // Hairline 2px inset bottom progress indicator (aligned to 16px horizontal padding)
+            int barX = PAD_X;
+            int barY = this.Height - 4;
+            int barW = this.Width - (PAD_X * 2); // 528
+            using (SolidBrush trackBrush = new SolidBrush(ProgressTrack))
             {
-                g.FillRectangle(track, 0, barTop, this.Width, 5);
+                g.FillRectangle(trackBrush, barX, barY, barW, 2);
             }
+
             if (_mode == HudMode.BusyWrite || _mode == HudMode.BusyRead)
             {
-                int segW = 160;
-                float cycle = (_pulsePhase * 0.055f) % 1.4f;
-                int segX = (int)((cycle - 0.2f) * this.Width);
+                int segW = 128;
+                float travel = barW - segW;
+                float wave = 0.5f - (0.5f * (float)Math.Cos(_tickPhase * 0.16));
+                int segX = barX + (int)(wave * travel);
                 using (SolidBrush bBrush = new SolidBrush(accent))
                 {
-                    g.FillRectangle(bBrush, segX, barTop, segW, 5);
+                    g.FillRectangle(bBrush, segX, barY, segW, 2);
                 }
             }
             else if (_mode == HudMode.Cooldown)
             {
-                int w = (int)(this.Width * Math.Max(0f, Math.Min(1f, _progress)));
-                using (SolidBrush bBrush = new SolidBrush(accent))
+                int fillW = (int)(barW * Math.Max(0f, Math.Min(1f, _progress)));
+                if (fillW > 0)
                 {
-                    g.FillRectangle(bBrush, 0, barTop, w, 5);
+                    using (SolidBrush bBrush = new SolidBrush(accent))
+                    {
+                        g.FillRectangle(bBrush, barX, barY, fillW, 2);
+                    }
                 }
             }
             else if (_mode == HudMode.Done)
             {
                 using (SolidBrush bBrush = new SolidBrush(accent))
                 {
-                    g.FillRectangle(bBrush, 0, barTop, this.Width, 5);
+                    g.FillRectangle(bBrush, barX, barY, barW, 2);
                 }
             }
         }
@@ -403,9 +478,8 @@ namespace Civil3DMcpBridge
             if (disposing)
             {
                 if (_fontTitle != null) _fontTitle.Dispose();
-                if (_fontSub != null) _fontSub.Dispose();
-                if (_fontBrand != null) _fontBrand.Dispose();
-                if (_fontClose != null) _fontClose.Dispose();
+                if (_fontTelemetry != null) _fontTelemetry.Dispose();
+                if (_fontPort != null) _fontPort.Dispose();
             }
             base.Dispose(disposing);
         }
@@ -415,7 +489,7 @@ namespace Civil3DMcpBridge
     {
         private const int COOLDOWN_MS = 4000;
         private const int DONE_FLASH_MS = 1300;
-        private const string BRAND_NAME = "Civil 3D MCP";
+        private const string HOST_PREFIX = "Civil 3D";
 
         private static Control _dispatcher;
         private static HudOverlayForm _form;
@@ -430,7 +504,7 @@ namespace Civil3DMcpBridge
         private static DateTime _cooldownEndUtc = DateTime.MinValue;
         private static DateTime _doneEndUtc = DateTime.MinValue;
         private static HudMode _mode = HudMode.Hidden;
-        private static int _pulsePhase = 0;
+        private static int _tickPhase = 0;
 
         public static bool IsEnabled { get { return _enabled; } }
 
@@ -610,12 +684,13 @@ namespace Civil3DMcpBridge
         {
             if (_form == null || _form.IsDisposed)
             {
-                _form = new HudOverlayForm(BRAND_NAME);
+                string brandLabel = string.Format("{0} :{1}", HOST_PREFIX, BridgePlugin.Port);
+                _form = new HudOverlayForm(brandLabel);
             }
             if (_timer == null)
             {
                 _timer = new System.Windows.Forms.Timer();
-                _timer.Interval = 90;
+                _timer.Interval = 60;
                 _timer.Tick += OnAnimationTick;
             }
         }
@@ -672,7 +747,7 @@ namespace Civil3DMcpBridge
                     {
                         shouldHide = true;
                     }
-                    _pulsePhase++;
+                    _tickPhase++;
                 }
 
                 if (shouldHide)
@@ -706,43 +781,43 @@ namespace Civil3DMcpBridge
                 action = _currentAction;
                 busyStart = _busyStartUtc;
                 cooldownEnd = _cooldownEndUtc;
-                phase = _pulsePhase;
+                phase = _tickPhase;
             }
 
             if (mode == HudMode.Hidden) return;
 
             string title = "";
-            string sub = "";
+            string telemetry = "";
             float progress = 0f;
 
             if (mode == HudMode.BusyWrite)
             {
                 double elapsed = Math.Max(0.0, (DateTime.UtcNow - busyStart).TotalSeconds);
-                title = "AI / MCP ĐANG XỬ LÝ BẢN VẼ — VUI LÒNG KHÔNG THAO TÁC";
-                sub = string.Format("Lệnh: {0}  ·  {1:0.0}s", action, elapsed);
+                title = "Đang ghi bản vẽ — vui lòng tạm dừng thao tác";
+                telemetry = string.Format("{0}  ·  {1:0.0}s", action, elapsed);
             }
             else if (mode == HudMode.BusyRead)
             {
                 double elapsed = Math.Max(0.0, (DateTime.UtcNow - busyStart).TotalSeconds);
-                title = "AI / MCP ĐANG ĐỌC DỮ LIỆU BẢN VẼ...";
-                sub = string.Format("Lệnh: {0}  ·  {1:0.0}s", action, elapsed);
+                title = "Đang đọc dữ liệu bản vẽ";
+                telemetry = string.Format("{0}  ·  {1:0.0}s", action, elapsed);
             }
             else if (mode == HudMode.Cooldown)
             {
                 double remainMs = Math.Max(0.0, (cooldownEnd - DateTime.UtcNow).TotalMilliseconds);
                 double remainSec = Math.Ceiling(remainMs / 1000.0);
                 progress = (float)(remainMs / COOLDOWN_MS);
-                title = "AI / MCP ĐANG XỬ LÝ TIẾP — VUI LÒNG CHỜ...";
-                sub = string.Format("Tự ẩn sau {0:0}s nếu AI đã xong  ·  Gần nhất: {1}", remainSec, action);
+                title = "Đang chờ bước tiếp theo";
+                telemetry = string.Format("xong {0}  ·  tự ẩn sau {1:0}s", action, remainSec);
             }
             else if (mode == HudMode.Done)
             {
                 progress = 1f;
-                title = "AI / MCP ĐÃ HOÀN TẤT — BẠN CÓ THỂ THAO TÁC LẠI";
-                sub = string.Format("Hoàn tất: {0}", action);
+                title = "Hoàn tất — bạn có thể thao tác lại";
+                telemetry = string.Format("{0}  ·  hoàn tất", action);
             }
 
-            _form.SetHudState(mode, title, sub, progress, phase);
+            _form.SetHudState(mode, title, telemetry, progress, phase);
         }
     }
 }
