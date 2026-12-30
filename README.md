@@ -168,9 +168,10 @@ Copy [`examples/cursor_mcp.json`](examples/cursor_mcp.json) and replace the path
 ## In-CAD Commands & AutoLISP Utilities
 
 When Civil 3D starts, the plugin autoloads and listens on `127.0.0.1:18765`:
-- `MCPSTATUS` — Display bridge status, TCP port, and request count.
+- `MCPSTATUS` — Display bridge status, TCP port, HUD state, and request count.
 - `MCPSTART` — Start or restart the loopback TCP listener.
 - `MCPSTOP` — Pause the loopback TCP listener.
+- `MCPHUD` — Toggle the floating **In-CAD Activity HUD** banner over ModelSpace (auto-shown while AI/MCP works, with `4s` cooldown + emerald done flash -> auto-hide; set `CIVIL3D_MCP_HUD=false` to disable).
 
 Included AutoLISP helper (`autolisp/PickToaDo.lsp`):
 - `PKTD` — Pick survey points and place geodesic coordinate leader annotations (`X = Northing`, `Y = Easting`, `H = Elevation`) using `entmake` with safe `*error*` restoration. See [`autolisp/README.md`](autolisp/README.md).
@@ -183,6 +184,7 @@ Included AutoLISP helper (`autolisp/PickToaDo.lsp`):
 |---|---|---|
 | `CIVIL3D_MCP_HOST` | `127.0.0.1` | Host address of the local TCP bridge. |
 | `CIVIL3D_MCP_PORT` | `18765` | TCP port used by both the .NET bridge and MCP server. |
+| `CIVIL3D_MCP_HUD` | `true` | Set `false` to disable the floating In-CAD Activity HUD banner over ModelSpace. |
 | `CIVIL3D_MCP_READ_ONLY` | `false` | When `true`, blocks all write/destructive tools before reaching the bridge and opens drawings read-only. |
 | `CIVIL3D_MCP_EXPECTED_UNITS` | *(unset)* | Optional default unit guard applied to write calls (`Meters`, `Millimeters`, `Feet`, `Inches`, `Unitless`). |
 | `CIVIL3D_MCP_EXPECTED_CRS` | *(unset)* | Optional default `CoordinateSystemCode` guard applied to write calls (e.g., `VN-2000`, `UTM84-48N`). |

@@ -24,6 +24,7 @@
                 <Command Local="MCPSTATUS" Global="MCPSTATUS" />
                 <Command Local="MCPSTART" Global="MCPSTART" />
                 <Command Local="MCPSTOP" Global="MCPSTOP" />
+                <Command Local="MCPHUD" Global="MCPHUD" />
             </Commands>
         </ComponentEntry>
     </Components>

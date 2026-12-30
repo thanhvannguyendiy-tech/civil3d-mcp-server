@@ -59,6 +59,7 @@ namespace Civil3DMcpBridge
                 {
                     WriteEditorMessage("[Civil3D-MCP] Warning: UI dispatcher handle was not created.");
                 }
+                ActivityOverlay.Initialize(_dispatcher);
             }
             catch (System.Exception ex)
             {
@@ -79,6 +80,7 @@ namespace Civil3DMcpBridge
 
         public void Terminate()
         {
+            ActivityOverlay.Shutdown();
             StopServer();
             try
             {
@@ -242,20 +244,49 @@ namespace Civil3DMcpBridge
                         { "startedUtc", _startedUtc.ToString("o") }
                     };
                 }
-                else if (action == "run_lisp")
-                {
-                    data = ExecuteLispAsync(parameters, timeoutMs);
-                }
-                else if (action == "open_drawing" || action == "new_drawing")
-                {
-                    data = ExecuteInAppContext(action, parameters, timeoutMs);
-                }
-                else
+                else if (action == "status")
                 {
                     data = ExecuteOnUiThread(delegate
                     {
                         return DispatchAction(action, parameters);
                     }, timeoutMs);
+                }
+                else if (action == "export_view_image")
+                {
+                    data = ExecuteOnUiThread(delegate
+                    {
+                        ActivityOverlay.HideForCapture();
+                        return DispatchAction(action, parameters);
+                    }, timeoutMs);
+                }
+                else
+                {
+                    bool isWrite = IsWriteAction(action);
+                    bool succeeded = false;
+                    ActivityOverlay.BeginActivity(action, isWrite);
+                    try
+                    {
+                        if (action == "run_lisp")
+                        {
+                            data = ExecuteLispAsync(parameters, timeoutMs);
+                        }
+                        else if (action == "open_drawing" || action == "new_drawing")
+                        {
+                            data = ExecuteInAppContext(action, parameters, timeoutMs);
+                        }
+                        else
+                        {
+                            data = ExecuteOnUiThread(delegate
+                            {
+                                return DispatchAction(action, parameters);
+                            }, timeoutMs);
+                        }
+                        succeeded = true;
+                    }
+                    finally
+                    {
+                        ActivityOverlay.EndActivity(action, isWrite, succeeded);
+                    }
                 }
 
                 Dictionary<string, object> okResp = new Dictionary<string, object>
@@ -550,12 +581,39 @@ namespace Civil3DMcpBridge
             }
         }
 
+        private static bool IsWriteAction(string action)
+        {
+            if (action.StartsWith("create_")) return true;
+            switch (action)
+            {
+                case "draw_entities":
+                case "modify_entities":
+                case "run_lisp":
+                case "send_command":
+                case "save_drawing":
+                case "open_drawing":
+                case "new_drawing":
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
         [CommandMethod("MCPSTATUS")]
         public void CmdMcpStatus()
         {
             WriteEditorMessage(string.Format(
-                "[Civil3D-MCP] v{0} | Running={1} | Endpoint=127.0.0.1:{2} | Requests={3} | PID={4}",
-                BridgeVersion, _running, _port, RequestCount, Process.GetCurrentProcess().Id));
+                "[Civil3D-MCP] v{0} | Running={1} | Endpoint=127.0.0.1:{2} | Requests={3} | HUD={4} | PID={5}",
+                BridgeVersion, _running, _port, RequestCount, ActivityOverlay.IsEnabled, Process.GetCurrentProcess().Id));
+        }
+
+        [CommandMethod("MCPHUD")]
+        public void CmdMcpHud()
+        {
+            bool enabled = ActivityOverlay.ToggleEnabled();
+            WriteEditorMessage(string.Format(
+                "[Civil3D-MCP] In-CAD Activity HUD is now {0}.",
+                enabled ? "ENABLED" : "DISABLED (hidden)"));
         }
 
         [CommandMethod("MCPSTART")]
