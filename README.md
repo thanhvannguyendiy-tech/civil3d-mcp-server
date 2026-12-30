@@ -116,11 +116,15 @@ The viewport image below was captured directly from **Autodesk Civil 3D 2022 Met
 ## Quick Start
 
 ### Prerequisites
-- **Windows 10/11 (x64)** with **Autodesk Civil 3D 2022–2024 (.NET Framework 4.8)** installed *(tested live on Civil 3D 2022 Metric; 2023–2024 supported via `-Civil3DVersion`; Civil 3D 2025+ `.NET 8` port planned for v1.2)*.
-- **.NET Framework 4.8** compiler (`csc.exe`, preinstalled on Windows).
-- **Node.js 20+** and `npm`.
+- **Windows 10/11 (x64)** with **Autodesk Civil 3D 2022–2024 (.NET Framework 4.8)** installed *(tested live on Civil 3D 2022 Metric; 2023–2024 supported via `-Civil3DVersion`; Civil 3D 2025+ `.NET 8` port planned for v2.0)*.
+- **Node.js 20+** and `npm`. *(Option B also uses `.NET Framework 4.8` `csc.exe`, preinstalled on Windows.)*
 
-### 1. Clone, Build & Install the Bridge Bundle
+### Option A: 2-Minute Prebuilt Install (Recommended — No Compilation Needed)
+1. Download **`Civil3DMcpBridge-v1.2.0-win64.zip`** from the [v1.2.0 Release page](https://github.com/thanhvannguyendiy-tech/civil3d-mcp-server/releases/tag/v1.2.0) and extract it to a permanent folder (e.g., `C:\Tools\Civil3D-MCP\`).
+2. Close Civil 3D completely, then **double-click `INSTALL.bat`** (installs `Civil3DMcpBridge.bundle`, runs `npm ci --omit=dev`, and writes `READY_TO_PASTE_MCP_CONFIG.json`).
+3. Open Civil 3D and type `MCPSTATUS` to confirm the bridge is listening on `127.0.0.1:18765`, then add the generated config to Claude Code, Claude Desktop, or Cursor.
+
+### Option B: Clone, Build & Install from Source
 Close Civil 3D if it is open (so the DLL is unlocked), then run:
 
 ```powershell
